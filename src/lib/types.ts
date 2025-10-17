@@ -36,3 +36,8 @@ export type SpeedMeasurement = {
   };
   Bps?: number;
 };
+
+export type SpeedTestProgress = {
+  type: 'download' | 'upload';
+  speed: number; // in Mbps
+}
