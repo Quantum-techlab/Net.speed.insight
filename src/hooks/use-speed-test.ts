@@ -1,5 +1,5 @@
 'use client';
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import type { TestResults, NetworkInfo } from '@/lib/types';
 import { saveTestResult } from '@/lib/history';
 import { NextResponse } from 'next/server';
@@ -11,29 +11,33 @@ export type TestStep = 'connecting' | 'download' | 'upload' | 'finishing' | 'lat
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 // Function to simulate a fluctuating speed for a more realistic UI
-const simulateSpeedChange = (setter: (value: number) => void, duration: number, maxSpeed: number, onFinish: () => void) => {
-    const intervalTime = 100;
-    const steps = duration * 1000 / intervalTime;
-    let currentStep = 0;
+const simulateSpeedChange = (
+  setter: (value: React.SetStateAction<number>) => void,
+  duration: number,
+  maxSpeed: number,
+  onFinish: (finalSpeed: number) => void
+) => {
+  const intervalTime = 100;
+  const steps = (duration * 1000) / intervalTime;
+  let currentStep = 0;
 
-    const interval = setInterval(() => {
-        if(currentStep >= steps) {
-            clearInterval(interval);
-            setter(maxSpeed);
-            onFinish();
-            return;
-        }
-        // Simulate a fluctuating speed that generally trends upwards
-        const progress = currentStep / steps;
-        const randomFactor = 0.8 + Math.random() * 0.4;
-        const simulatedSpeed = maxSpeed * progress * randomFactor;
-        setter(simulatedSpeed);
-        currentStep++;
-    }, intervalTime);
-    
-    return () => clearInterval(interval);
+  const interval = setInterval(() => {
+    if (currentStep >= steps) {
+      clearInterval(interval);
+      setter(maxSpeed);
+      onFinish(maxSpeed);
+      return;
+    }
+    // Simulate a fluctuating speed that generally trends upwards
+    const progress = currentStep / steps;
+    const randomFactor = 0.8 + Math.random() * 0.4;
+    const simulatedSpeed = maxSpeed * progress * randomFactor;
+    setter(simulatedSpeed);
+    currentStep++;
+  }, intervalTime);
+
+  return () => clearInterval(interval);
 };
-
 
 export const useSpeedTest = (networkInfo: NetworkInfo | null) => {
   const [testState, setTestState] = useState<TestState>('idle');
@@ -46,6 +50,8 @@ export const useSpeedTest = (networkInfo: NetworkInfo | null) => {
   const [error, setError] = useState<string | null>(null);
   
   const testAbortController = useRef<(() => void) | null>(null);
+  const finalDownload = useRef(0);
+  const finalUpload = useRef(0);
 
   const runTest = useCallback(async () => {
     if (!networkInfo) {
@@ -61,6 +67,8 @@ export const useSpeedTest = (networkInfo: NetworkInfo | null) => {
     setUploadSpeed(0);
     setLatency(0);
     setJitter(0);
+    finalDownload.current = 0;
+    finalUpload.current = 0;
 
     const cleanupFuncs: (()=>void)[] = [];
     const registerCleanup = (fn: ()=>void) => cleanupFuncs.push(fn);
@@ -81,8 +89,11 @@ export const useSpeedTest = (networkInfo: NetworkInfo | null) => {
 
         await new Promise<void>(resolve => {
             setTestStep('download');
-            const finalDownload = Math.floor(80 + Math.random() * 220); // Between 80 and 300
-            const cleanup = simulateSpeedChange(setDownloadSpeed, 5, finalDownload, resolve);
+            const targetDownload = Math.floor(80 + Math.random() * 220); // Between 80 and 300
+            const cleanup = simulateSpeedChange(setDownloadSpeed, 5, targetDownload, (speed) => {
+                finalDownload.current = speed;
+                resolve();
+            });
             registerCleanup(cleanup);
         })
         
@@ -90,22 +101,23 @@ export const useSpeedTest = (networkInfo: NetworkInfo | null) => {
 
         await new Promise<void>(resolve => {
             setTestStep('upload');
-            const finalUpload = Math.floor(20 + Math.random() * 80); // Between 20 and 100
-            const cleanup = simulateSpeedChange(setUploadSpeed, 5, finalUpload, resolve);
+            const targetUpload = Math.floor(20 + Math.random() * 80); // Between 20 and 100
+            const cleanup = simulateSpeedChange(setUploadSpeed, 5, targetUpload, (speed) => {
+                finalUpload.current = speed;
+                resolve();
+            });
             registerCleanup(cleanup);
         })
        
         await delay(500);
 
         setTestStep('finishing');
-        const finalDownloadSpeed = parseFloat(downloadSpeed.toFixed(2));
-        const finalUploadSpeed = parseFloat(uploadSpeed.toFixed(2));
-
+        
         const results: TestResults = {
             id: `test-${Date.now()}`,
             timestamp: Date.now(),
-            downloadSpeed: finalDownloadSpeed,
-            uploadSpeed: finalUploadSpeed,
+            downloadSpeed: parseFloat(finalDownload.current.toFixed(2)),
+            uploadSpeed: parseFloat(finalUpload.current.toFixed(2)),
             latency: finalLatency,
             jitter: finalJitter,
             networkInfo: networkInfo,
@@ -124,7 +136,7 @@ export const useSpeedTest = (networkInfo: NetworkInfo | null) => {
     } finally {
         testAbortController.current = null;
     }
-  }, [networkInfo, downloadSpeed, uploadSpeed]);
+  }, [networkInfo]);
 
   const resetTest = useCallback(() => {
     if (testAbortController.current) {
