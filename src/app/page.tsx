@@ -1,6 +1,6 @@
 'use client';
-import { useEffect, useState, useCallback } from 'react';
-import type { NetworkInfo, TestResults } from '@/lib/types';
+import { useEffect, useState } from 'react';
+import type { NetworkInfo } from '@/lib/types';
 import SpeedTestView from '@/components/speed-test/speed-test-view';
 import { Loader2 } from 'lucide-react';
 import { useSpeedTest } from '@/hooks/use-speed-test';
@@ -13,7 +13,7 @@ export default function Home() {
     const fetchNetworkInfo = async () => {
       setIsInfoLoading(true);
       try {
-        const res = await fetch('https://ipapi.co/json/');
+        const res = await fetch('/api/network-info');
         if (!res.ok) throw new Error('Failed to fetch network info');
         const data = await res.json();
         
@@ -21,10 +21,7 @@ export default function Home() {
         const connectionType = connection ? connection.effectiveType : 'unknown';
 
         setNetworkInfo({
-          ip: data.ip,
-          isp: data.org,
-          city: data.city,
-          country: data.country_name,
+          ...data,
           connectionType: connectionType,
         });
       } catch (error) {
