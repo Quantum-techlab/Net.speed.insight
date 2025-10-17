@@ -17,11 +17,7 @@ export const useSpeedTest = (networkInfo: NetworkInfo | null) => {
   const eventSourceRef = useRef<EventSource | null>(null);
 
   const startTest = useCallback(async () => {
-    if (!networkInfo) {
-      setError('Network information is not available. Please try again later.');
-      setTestState('error');
-      return;
-    }
+    if (testState !== 'idle') return;
 
     setTestState('testing');
     setTestStep('connecting');
@@ -47,7 +43,7 @@ export const useSpeedTest = (networkInfo: NetworkInfo | null) => {
         return;
       }
       
-      if ('results' in data) {
+      if ('results' in data && networkInfo) {
         setTestStep('finishing');
         const finalData = data.results;
         const results: TestResults = {
@@ -78,7 +74,7 @@ export const useSpeedTest = (networkInfo: NetworkInfo | null) => {
       eventSource.close();
     };
 
-  }, [networkInfo]);
+  }, [networkInfo, testState]);
 
   const resetTest = () => {
     if (eventSourceRef.current) {
