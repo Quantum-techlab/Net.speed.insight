@@ -36,6 +36,13 @@ export default function SpeedTestView({
   resetTest,
   networkInfo,
 }: SpeedTestViewProps) {
+  
+  const getSpeed = () => {
+    if (testStep === 'download') return downloadSpeed;
+    if (testStep === 'upload') return uploadSpeed;
+    return 0;
+  }
+  
   const renderContent = () => {
     switch (testState) {
       case 'idle':
@@ -57,19 +64,17 @@ export default function SpeedTestView({
           <div className="flex w-full max-w-4xl flex-col items-center gap-8">
             <div className="relative">
               <SpeedGauge
-                speed={testStep === 'download' ? downloadSpeed : uploadSpeed}
+                speed={getSpeed()}
               />
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                 <div className="text-6xl font-bold">
-                  {(testStep === 'download' ? downloadSpeed : uploadSpeed).toFixed(2)}
+                  {getSpeed().toFixed(2)}
                 </div>
                 <div className="text-lg text-muted-foreground">Mbps</div>
                 <div className="mt-4 flex items-center gap-2 text-xl font-medium text-foreground">
-                  {testStep === 'connecting' && <Loader2 className="animate-spin" />}
-                  {testStep === 'latency' && <Loader2 className="animate-spin" />}
+                  {(testStep === 'connecting' || testStep === 'latency' || testStep === 'finishing') && <Loader2 className="animate-spin" />}
                   {testStep === 'download' && <ArrowDown />}
                   {testStep === 'upload' && <ArrowUp />}
-                  {testStep === 'finishing' && <Loader2 className="animate-spin" />}
                   <span className="capitalize">{testStep}</span>
                 </div>
               </div>
@@ -80,14 +85,14 @@ export default function SpeedTestView({
                         <Gauge size={16} className="text-muted-foreground" />
                         <span className="text-2xl font-bold">{latency}</span>
                     </div>
-                    <span className="text-sm text-muted-foreground">ms</span>
+                    <span className="text-sm text-muted-foreground">Latency (ms)</span>
                 </div>
                 <div>
                     <div className='flex items-center justify-center gap-2'>
                         <Waves size={16} className="text-muted-foreground" />
                         <span className="text-2xl font-bold">{jitter}</span>
                     </div>
-                    <span className="text-sm text-muted-foreground">ms</span>
+                    <span className="text-sm text-muted-foreground">Jitter (ms)</span>
                 </div>
             </div>
           </div>
