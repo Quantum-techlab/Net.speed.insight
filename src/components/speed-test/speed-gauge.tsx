@@ -13,15 +13,15 @@ export default function SpeedGauge({ speed }: { speed: number }) {
   const data = [{ name: 'speed', value: speed }];
 
   return (
-    <div style={{ width: '300px', height: '170px' }}>
+    <div style={{ width: '350px', height: '200px' }}>
       <ResponsiveContainer width="100%" height="100%">
         <RadialBarChart
-          innerRadius="90%"
+          innerRadius="85%"
           outerRadius="100%"
           data={data}
           startAngle={180}
           endAngle={0}
-          barSize={20}
+          barSize={30}
         >
           <PolarAngleAxis
             type="number"
@@ -30,9 +30,9 @@ export default function SpeedGauge({ speed }: { speed: number }) {
             tick={false}
           />
           <RadialBar
-            background
+            background={{ fill: 'hsl(var(--muted))' }}
             dataKey="value"
-            cornerRadius={10}
+            cornerRadius={15}
             className="fill-primary"
           />
         </RadialBarChart>

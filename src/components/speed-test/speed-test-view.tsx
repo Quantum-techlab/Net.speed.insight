@@ -5,9 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   ArrowDown,
   ArrowUp,
-  Gauge,
+  Globe,
   Loader2,
-  RefreshCw,
   Server,
   Signal,
   Wifi,
@@ -37,15 +36,14 @@ export default function SpeedTestView({
     switch (testState) {
       case 'idle':
         return (
-          <div className="flex flex-col items-center gap-8 text-center">
-            <h2 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
-              Test Your Internet Speed
-            </h2>
+          <div className="flex flex-col items-center gap-6 text-center">
+            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">
+              Check Your Internet Speed
+            </h1>
             <p className="max-w-2xl text-lg text-muted-foreground">
-              Click the button below to start a quick and accurate speed test.
-              Get insights into your download, upload, latency, and more.
+              Get a real-time analysis of your network performance including download, upload, latency, and jitter.
             </p>
-            <Button size="lg" className="rounded-full px-12 py-8 text-2xl" onClick={startTest}>
+            <Button size="lg" className="rounded-full px-16 py-8 text-xl shadow-lg" onClick={startTest}>
               Start Test
             </Button>
           </div>
@@ -57,13 +55,14 @@ export default function SpeedTestView({
               <SpeedGauge
                 speed={testStep === 'download' ? downloadSpeed : uploadSpeed}
               />
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
                 <div className="text-6xl font-bold">
                   {(testStep === 'download' ? downloadSpeed : uploadSpeed).toFixed(2)}
                 </div>
                 <div className="text-lg text-muted-foreground">Mbps</div>
-                <div className="mt-4 flex items-center gap-2 text-xl font-medium">
+                <div className="mt-4 flex items-center gap-2 text-xl font-medium text-foreground">
                   {testStep === 'connecting' && <Loader2 className="animate-spin" />}
+                  {testStep === 'latency' && <Loader2 className="animate-spin" />}
                   {testStep === 'download' && <ArrowDown />}
                   {testStep === 'upload' && <ArrowUp />}
                   {testStep === 'finishing' && <Loader2 className="animate-spin" />}
@@ -79,8 +78,8 @@ export default function SpeedTestView({
         ) : null;
       case 'error':
         return (
-          <Alert variant="destructive" className="max-w-md">
-            <AlertTitle>Test Failed</AlertTitle>
+          <Alert variant="destructive" className="max-w-md shadow-lg">
+            <AlertTitle className="font-bold">Test Failed</AlertTitle>
             <AlertDescription>{error}</AlertDescription>
             <Button onClick={resetTest} className="mt-4">
               Try Again
@@ -91,10 +90,10 @@ export default function SpeedTestView({
   };
 
   const defaultNetworkInfo: NetworkInfo = {
-    ip: 'N/A',
-    isp: 'N/A',
-    city: 'N/A',
-    country: 'N/A',
+    ip: 'Loading...',
+    isp: 'Loading...',
+    city: 'Loading...',
+    country: 'Loading...',
     connectionType: 'unknown',
   };
 
@@ -105,15 +104,15 @@ export default function SpeedTestView({
     <div className="container mx-auto flex min-h-[calc(100vh-150px)] flex-col items-center justify-center p-4">
       {renderContent()}
       {testState !== 'finished' && (
-         <Card className="fixed bottom-4 w-full max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg">
+         <Card className="fixed bottom-4 left-1/2 -translate-x-1/2 w-full max-w-md shadow-lg rounded-xl border-border/60">
             <CardHeader className="p-4">
-                 <CardTitle className="text-base">Your Network</CardTitle>
+                 <CardTitle className="text-base font-semibold">Your Network</CardTitle>
             </CardHeader>
-            <CardContent className="grid grid-cols-2 gap-2 p-4 pt-0 text-sm">
-                <div className="flex items-center gap-2"><Server className="text-muted-foreground" /> <span>{currentNetworkInfo.isp}</span></div>
-                <div className="flex items-center gap-2"><Signal className="text-muted-foreground" /> <span>{currentNetworkInfo.ip}</span></div>
-                <div className="flex items-center gap-2"><Gauge className="text-muted-foreground" /> <span>{currentNetworkInfo.city}, {currentNetworkInfo.country}</span></div>
-                <div className="flex items-center gap-2"><Wifi className="text-muted-foreground" /> <span className="capitalize">{currentNetworkInfo.connectionType}</span></div>
+            <CardContent className="grid grid-cols-2 gap-x-4 gap-y-3 p-4 pt-0 text-sm">
+                <div className="flex items-center gap-2 truncate"><Server size={16} className="text-muted-foreground" /> <span className="truncate" title={currentNetworkInfo.isp}>{currentNetworkInfo.isp}</span></div>
+                <div className="flex items-center gap-2 truncate"><Signal size={16} className="text-muted-foreground" /> <span className="truncate" title={currentNetworkInfo.ip}>{currentNetworkInfo.ip}</span></div>
+                <div className="flex items-center gap-2 truncate"><Globe size={16} className="text-muted-foreground" /> <span className="truncate" title={`${currentNetworkInfo.city}, ${currentNetworkInfo.country}`}>{currentNetworkInfo.city}, {currentNetworkInfo.country}</span></div>
+                <div className="flex items-center gap-2 truncate"><Wifi size={16} className="text-muted-foreground" /> <span className="capitalize">{currentNetworkInfo.connectionType}</span></div>
             </CardContent>
          </Card>
       )}

@@ -37,87 +37,85 @@ export default function ResultsDashboard({
   } = results;
 
   return (
-    <div className="container mx-auto max-w-4xl p-4">
+    <div className="container mx-auto max-w-5xl p-4 w-full">
       <div className="mb-8 text-center">
-        <h2 className="text-3xl font-bold">Test Results</h2>
-        <p className="text-muted-foreground">
+        <h2 className="text-4xl font-bold">Test Results</h2>
+        <p className="text-muted-foreground mt-2">
           Here&apos;s a summary of your network performance.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Card className="sm:col-span-2 lg:col-span-1">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Card className="shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Download</CardTitle>
-            <ArrowDown className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-base font-medium">Download</CardTitle>
+            <ArrowDown className="h-5 w-5 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-4xl font-bold">{downloadSpeed}</div>
-            <p className="text-xs text-muted-foreground">Mbps</p>
+            <p className="text-sm text-muted-foreground">Mbps</p>
           </CardContent>
         </Card>
-        <Card className="sm:col-span-2 lg:col-span-1">
+        <Card className="shadow-sm">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Upload</CardTitle>
-            <ArrowUp className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-base font-medium">Upload</CardTitle>
+            <ArrowUp className="h-5 w-5 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-4xl font-bold">{uploadSpeed}</div>
-            <p className="text-xs text-muted-foreground">Mbps</p>
+            <p className="text-sm text-muted-foreground">Mbps</p>
           </CardContent>
         </Card>
 
-        <div className="grid grid-cols-2 gap-4 sm:col-span-2 lg:col-span-1 lg:grid-cols-1">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">Latency</CardTitle>
-              <Gauge className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{latency}</div>
-              <p className="text-xs text-muted-foreground">ms</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">Jitter</CardTitle>
-              <Waves className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{jitter}</div>
-              <p className="text-xs text-muted-foreground">ms</p>
-            </CardContent>
-          </Card>
-        </div>
-        
-        <Card className="col-span-1 sm:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-sm font-medium">Network Info</CardTitle>
+        <Card className="shadow-sm">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-base font-medium">Latency</CardTitle>
+            <Gauge className="h-5 w-5 text-muted-foreground" />
           </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-4 text-sm">
-            <div className="flex items-center gap-2">
+          <CardContent>
+            <div className="text-4xl font-bold">{latency}</div>
+            <p className="text-sm text-muted-foreground">ms</p>
+          </CardContent>
+        </Card>
+        <Card className="shadow-sm">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-base font-medium">Jitter</CardTitle>
+            <Waves className="h-5 w-5 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-4xl font-bold">{jitter}</div>
+            <p className="text-sm text-muted-foreground">ms</p>
+          </CardContent>
+        </Card>
+        
+        <Card className="col-span-1 sm:col-span-2 lg:col-span-2 shadow-sm">
+          <CardHeader>
+            <CardTitle className="text-base font-medium">Network Info</CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+            <div className="flex items-center gap-2 truncate">
               <Server className="h-4 w-4 text-muted-foreground" />
-              <span>{networkInfo.isp}</span>
+              <span className="truncate" title={networkInfo.isp}>{networkInfo.isp}</span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 truncate">
               <Globe className="h-4 w-4 text-muted-foreground" />
-              <span>{networkInfo.ip}</span>
+              <span className="truncate" title={networkInfo.ip}>{networkInfo.ip}</span>
             </div>
-            <div className="col-span-2 flex items-center gap-2">
-              <p>
+            <div className="col-span-1 sm:col-span-2 flex items-center gap-2 truncate">
+               <p className="truncate" title={`${networkInfo.city}, ${networkInfo.country}`}>
                 {networkInfo.city}, {networkInfo.country}
               </p>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="col-span-1 sm:col-span-2">
+        <Card className="col-span-1 sm:col-span-2 lg:col-span-2 shadow-sm">
             <SpeedSuggestions results={results} />
         </Card>
       </div>
 
-      <div className="mt-8 text-center">
-        <Button size="lg" onClick={onRetest}>
+      <div className="mt-10 text-center">
+        <Button size="lg" onClick={onRetest} className="shadow-lg">
           <RefreshCw className="mr-2 h-4 w-4" />
           Test Again
         </Button>
