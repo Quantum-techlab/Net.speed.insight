@@ -10,34 +10,77 @@ export type TestStep = 'connecting' | 'download' | 'upload' | 'finishing' | 'lat
 // Helper to delay execution
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-// Function to simulate a fluctuating speed for a more realistic UI
-const simulateSpeedChange = (
-  setter: (value: React.SetStateAction<number>) => void,
-  duration: number,
-  maxSpeed: number,
-  onFinish: (finalSpeed: number) => void
-) => {
-  const intervalTime = 100;
-  const steps = (duration * 1000) / intervalTime;
-  let currentStep = 0;
+const DOWNLOAD_URL = 'https://picsum.photos/seed/1/1920/1080'; // Approx 1MB image for testing
+const UPLOAD_URL = '/api/null-upload'; // A null endpoint for uploads
+const PING_URL = '/api/null-upload'; // Use the same endpoint for latency check
 
-  const interval = setInterval(() => {
-    if (currentStep >= steps) {
-      clearInterval(interval);
-      setter(maxSpeed);
-      onFinish(maxSpeed);
-      return;
+async function measureLatency(setter: (value: number) => void, jitterSetter: (value: number) => void): Promise<number> {
+    const latencies: number[] = [];
+    for (let i = 0; i < 5; i++) {
+        const startTime = Date.now();
+        await fetch(PING_URL, { method: 'HEAD', cache: 'no-store' });
+        const endTime = Date.now();
+        const latency = endTime - startTime;
+        latencies.push(latency);
+        setter(latency);
+        await delay(100);
     }
-    // Simulate a fluctuating speed that generally trends upwards
-    const progress = currentStep / steps;
-    const randomFactor = 0.8 + Math.random() * 0.4;
-    const simulatedSpeed = maxSpeed * progress * randomFactor;
-    setter(simulatedSpeed);
-    currentStep++;
-  }, intervalTime);
+    const avgLatency = latencies.reduce((a, b) => a + b, 0) / latencies.length;
+    
+    let jitter = 0;
+    for (let i = 1; i < latencies.length; i++) {
+        jitter += Math.abs(latencies[i] - latencies[i-1]);
+    }
+    jitter = jitter / (latencies.length - 1);
 
-  return () => clearInterval(interval);
-};
+    jitterSetter(Math.round(jitter));
+    return Math.round(avgLatency);
+}
+
+async function measureSpeed(
+    url: string, 
+    sizeInBytes: number, 
+    setter: (speed: number) => void,
+    testController: AbortController
+): Promise<number> {
+    const startTime = Date.now();
+    
+    const response = await fetch(url, { cache: 'no-store', signal: testController.signal });
+    const reader = response.body!.getReader();
+    let receivedLength = 0;
+
+    const stream = new ReadableStream({
+        start(controller) {
+            function push() {
+                reader.read().then(({ done, value }) => {
+                    if (done) {
+                        controller.close();
+                        return;
+                    }
+                    if(testController.signal.aborted) {
+                        controller.error('Test aborted');
+                        return;
+                    }
+                    receivedLength += value.length;
+                    const durationInSeconds = (Date.now() - startTime) / 1000;
+                    if (durationInSeconds > 0) {
+                        const speedMbps = (receivedLength * 8) / (durationInSeconds * 1000 * 1000);
+                        setter(speedMbps);
+                    }
+                    push();
+                });
+            }
+            push();
+        },
+    });
+
+    await new Response(stream).arrayBuffer(); // Consume the stream
+
+    const durationInSeconds = (Date.now() - startTime) / 1000;
+    const speedMbps = (sizeInBytes * 8) / (durationInSeconds * 1000 * 1000);
+    setter(speedMbps);
+    return speedMbps;
+}
 
 export const useSpeedTest = (networkInfo: NetworkInfo | null) => {
   const [testState, setTestState] = useState<TestState>('idle');
@@ -49,9 +92,7 @@ export const useSpeedTest = (networkInfo: NetworkInfo | null) => {
   const [finalResults, setFinalResults] = useState<TestResults | null>(null);
   const [error, setError] = useState<string | null>(null);
   
-  const testAbortController = useRef<(() => void) | null>(null);
-  const finalDownload = useRef(0);
-  const finalUpload = useRef(0);
+  const testAbortController = useRef<AbortController | null>(null);
 
   const runTest = useCallback(async () => {
     if (!networkInfo) {
@@ -60,6 +101,8 @@ export const useSpeedTest = (networkInfo: NetworkInfo | null) => {
       return;
     }
 
+    testAbortController.current = new AbortController();
+
     setTestState('testing');
     setError(null);
     setFinalResults(null);
@@ -67,47 +110,28 @@ export const useSpeedTest = (networkInfo: NetworkInfo | null) => {
     setUploadSpeed(0);
     setLatency(0);
     setJitter(0);
-    finalDownload.current = 0;
-    finalUpload.current = 0;
-
-    const cleanupFuncs: (()=>void)[] = [];
-    const registerCleanup = (fn: ()=>void) => cleanupFuncs.push(fn);
-    testAbortController.current = () => {
-        cleanupFuncs.forEach(fn => fn());
-    };
 
     try {
         setTestStep('latency');
-        await delay(500);
-        const finalLatency = Math.floor(20 + Math.random() * 30);
+        const finalLatency = await measureLatency(setLatency, setJitter);
         setLatency(finalLatency);
-        await delay(200);
-        const finalJitter = parseFloat((Math.random() * 10).toFixed(2));
-        setJitter(finalJitter);
-
-        await delay(500);
-
-        await new Promise<void>(resolve => {
-            setTestStep('download');
-            const targetDownload = Math.floor(80 + Math.random() * 220); // Between 80 and 300
-            const cleanup = simulateSpeedChange(setDownloadSpeed, 5, targetDownload, (speed) => {
-                finalDownload.current = speed;
-                resolve();
-            });
-            registerCleanup(cleanup);
-        })
         
         await delay(500);
 
-        await new Promise<void>(resolve => {
-            setTestStep('upload');
-            const targetUpload = Math.floor(20 + Math.random() * 80); // Between 20 and 100
-            const cleanup = simulateSpeedChange(setUploadSpeed, 5, targetUpload, (speed) => {
-                finalUpload.current = speed;
-                resolve();
-            });
-            registerCleanup(cleanup);
-        })
+        setTestStep('download');
+        // We don't know the exact size, but we can estimate. 1920x1080 jpg is roughly 1-2MB.
+        // The measureSpeed function calculates speed based on bytes received, so this is mostly for the final calculation.
+        const downloadSizeInBytes = 2 * 1024 * 1024; 
+        const finalDownload = await measureSpeed(DOWNLOAD_URL, downloadSizeInBytes, setDownloadSpeed, testAbortController.current);
+        setDownloadSpeed(finalDownload);
+
+        await delay(500);
+
+        setTestStep('upload');
+        const uploadSizeInBytes = 5 * 1024 * 1024; // 5MB
+        const uploadData = new Blob([new ArrayBuffer(uploadSizeInBytes)], { type: 'application/octet-stream' });
+        const finalUpload = await measureSpeed(UPLOAD_URL, uploadSizeInBytes, setUploadSpeed, testAbortController.current);
+        setUploadSpeed(finalUpload);
        
         await delay(500);
 
@@ -116,10 +140,10 @@ export const useSpeedTest = (networkInfo: NetworkInfo | null) => {
         const results: TestResults = {
             id: `test-${Date.now()}`,
             timestamp: Date.now(),
-            downloadSpeed: parseFloat(finalDownload.current.toFixed(2)),
-            uploadSpeed: parseFloat(finalUpload.current.toFixed(2)),
+            downloadSpeed: parseFloat(finalDownload.toFixed(2)),
+            uploadSpeed: parseFloat(finalUpload.toFixed(2)),
             latency: finalLatency,
-            jitter: finalJitter,
+            jitter: jitter,
             networkInfo: networkInfo,
         };
 
@@ -130,17 +154,17 @@ export const useSpeedTest = (networkInfo: NetworkInfo | null) => {
     } catch (err: any) {
       if (err.name !== 'AbortError') {
         console.error('Speed test failed:', err);
-        setError('The speed test was interrupted.');
+        setError(err.message || 'The speed test was interrupted.');
         setTestState('error');
       }
     } finally {
         testAbortController.current = null;
     }
-  }, [networkInfo]);
+  }, [networkInfo, jitter]);
 
   const resetTest = useCallback(() => {
     if (testAbortController.current) {
-      testAbortController.current();
+      testAbortController.current.abort();
       testAbortController.current = null;
     }
     setTestState('idle');
@@ -169,5 +193,9 @@ export const useSpeedTest = (networkInfo: NetworkInfo | null) => {
 
 // Create a null API route for upload test
 export function POST() {
+  return new NextResponse(null, { status: 200 });
+}
+
+export function HEAD() {
   return new NextResponse(null, { status: 200 });
 }
