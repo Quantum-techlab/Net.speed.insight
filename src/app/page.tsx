@@ -1,9 +1,9 @@
 'use client';
-import { useEffect, useState } from 'react';
-import type { NetworkInfo } from '@/lib/types';
-import { useSpeedTest } from '@/hooks/use-speed-test';
+import { useEffect, useState, useCallback } from 'react';
+import type { NetworkInfo, TestResults } from '@/lib/types';
 import SpeedTestView from '@/components/speed-test/speed-test-view';
 import { Loader2 } from 'lucide-react';
+import { useSpeedTest } from '@/hooks/use-speed-test';
 
 export default function Home() {
   const [networkInfo, setNetworkInfo] = useState<NetworkInfo | null>(null);
