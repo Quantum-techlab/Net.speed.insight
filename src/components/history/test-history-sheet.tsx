@@ -137,8 +137,7 @@ export default function TestHistorySheet() {
           )}
         </div>
         {analysis && <HistoryAnalysis analysis={analysis} />}
-        </Sheet>
-        <SheetFooter className="mt-4 grid grid-cols-2 gap-2">
+        <SheetFooter className="mt-4 grid grid-cols-2 gap-2 pt-4 border-t">
             <Button onClick={handleAnalyzeHistory} disabled={isAnalyzing || history.length === 0}>
                 {isAnalyzing ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : "Analyze"}
             </Button>

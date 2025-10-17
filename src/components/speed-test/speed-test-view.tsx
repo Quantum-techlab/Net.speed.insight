@@ -90,19 +90,30 @@ export default function SpeedTestView({
     }
   };
 
+  const defaultNetworkInfo: NetworkInfo = {
+    ip: 'N/A',
+    isp: 'N/A',
+    city: 'N/A',
+    country: 'N/A',
+    connectionType: 'unknown',
+  };
+
+  const currentNetworkInfo = networkInfo || defaultNetworkInfo;
+
+
   return (
     <div className="container mx-auto flex min-h-[calc(100vh-150px)] flex-col items-center justify-center p-4">
       {renderContent()}
-      {testState !== 'finished' && networkInfo && (
+      {testState !== 'finished' && (
          <Card className="fixed bottom-4 w-full max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg">
             <CardHeader className="p-4">
                  <CardTitle className="text-base">Your Network</CardTitle>
             </CardHeader>
             <CardContent className="grid grid-cols-2 gap-2 p-4 pt-0 text-sm">
-                <div className="flex items-center gap-2"><Server className="text-muted-foreground" /> <span>{networkInfo.isp}</span></div>
-                <div className="flex items-center gap-2"><Signal className="text-muted-foreground" /> <span>{networkInfo.ip}</span></div>
-                <div className="flex items-center gap-2"><Gauge className="text-muted-foreground" /> <span>{networkInfo.city}, {networkInfo.country}</span></div>
-                <div className="flex items-center gap-2"><Wifi className="text-muted-foreground" /> <span className="capitalize">{networkInfo.connectionType}</span></div>
+                <div className="flex items-center gap-2"><Server className="text-muted-foreground" /> <span>{currentNetworkInfo.isp}</span></div>
+                <div className="flex items-center gap-2"><Signal className="text-muted-foreground" /> <span>{currentNetworkInfo.ip}</span></div>
+                <div className="flex items-center gap-2"><Gauge className="text-muted-foreground" /> <span>{currentNetworkInfo.city}, {currentNetworkInfo.country}</span></div>
+                <div className="flex items-center gap-2"><Wifi className="text-muted-foreground" /> <span className="capitalize">{currentNetworkInfo.connectionType}</span></div>
             </CardContent>
          </Card>
       )}
