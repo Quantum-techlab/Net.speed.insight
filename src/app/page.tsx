@@ -8,13 +8,18 @@ import { useSpeedTest } from '@/hooks/use-speed-test';
 export default function Home() {
   const [networkInfo, setNetworkInfo] = useState<NetworkInfo | null>(null);
   const [isInfoLoading, setIsInfoLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchNetworkInfo = async () => {
       setIsInfoLoading(true);
+      setError(null);
       try {
         const res = await fetch('/api/network-info');
-        if (!res.ok) throw new Error('Failed to fetch network info');
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => null);
+          throw new Error(errorData?.details || 'Failed to fetch network info');
+        }
         const data = await res.json();
         
         const connection = (navigator as any).connection;
@@ -24,9 +29,10 @@ export default function Home() {
           ...data,
           connectionType: connectionType,
         });
-      } catch (error) {
+      } catch (error: any) {
         console.error(error);
-        // Set fallback info
+        setError(error.message);
+        // Set fallback info so the app can continue
         setNetworkInfo({
           ip: 'N/A',
           isp: 'N/A',
