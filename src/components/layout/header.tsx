@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { Zap } from 'lucide-react';
-import AuthButton from '@/components/auth/auth-button';
 import TestHistorySheet from '@/components/history/test-history-sheet';
 
 export default function Header() {
@@ -15,7 +14,6 @@ export default function Header() {
         </Link>
         <div className="flex items-center gap-2">
           <TestHistorySheet />
-          <AuthButton />
         </div>
       </div>
     </header>
