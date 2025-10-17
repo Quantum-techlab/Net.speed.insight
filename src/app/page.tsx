@@ -10,15 +10,39 @@ export default function Home() {
   const [isInfoLoading, setIsInfoLoading] = useState(true);
 
   useEffect(() => {
-    const staticNetworkInfo: NetworkInfo = {
-      ip: '102.88.52.176',
-      isp: 'MTN NIGERIA Communication limited',
-      city: 'Lagos',
-      country: 'Nigeria',
-      connectionType: '4g',
+    const fetchNetworkInfo = async () => {
+      setIsInfoLoading(true);
+      try {
+        const res = await fetch('https://ipapi.co/json/');
+        if (!res.ok) throw new Error('Failed to fetch network info');
+        const data = await res.json();
+        
+        const connection = (navigator as any).connection;
+        const connectionType = connection ? connection.effectiveType : 'unknown';
+
+        setNetworkInfo({
+          ip: data.ip,
+          isp: data.org,
+          city: data.city,
+          country: data.country_name,
+          connectionType: connectionType,
+        });
+      } catch (error) {
+        console.error(error);
+        // Set fallback info
+        setNetworkInfo({
+          ip: 'N/A',
+          isp: 'N/A',
+          city: 'N/A',
+          country: 'N/A',
+          connectionType: 'unknown',
+        })
+      } finally {
+        setIsInfoLoading(false);
+      }
     };
-    setNetworkInfo(staticNetworkInfo);
-    setIsInfoLoading(false);
+
+    fetchNetworkInfo();
   }, []);
 
   const speedTest = useSpeedTest(networkInfo);
