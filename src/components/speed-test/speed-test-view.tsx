@@ -10,6 +10,8 @@ import {
   Server,
   Signal,
   Wifi,
+  Gauge,
+  Waves
 } from 'lucide-react';
 import type { useSpeedTest } from '@/hooks/use-speed-test';
 import type { NetworkInfo } from '@/lib/types';
@@ -26,6 +28,8 @@ export default function SpeedTestView({
   testStep,
   downloadSpeed,
   uploadSpeed,
+  latency,
+  jitter,
   finalResults,
   error,
   startTest,
@@ -69,6 +73,22 @@ export default function SpeedTestView({
                   <span className="capitalize">{testStep}</span>
                 </div>
               </div>
+            </div>
+            <div className="flex justify-around w-full max-w-sm text-center">
+                <div>
+                    <div className='flex items-center justify-center gap-2'>
+                        <Gauge size={16} className="text-muted-foreground" />
+                        <span className="text-2xl font-bold">{latency}</span>
+                    </div>
+                    <span className="text-sm text-muted-foreground">ms</span>
+                </div>
+                <div>
+                    <div className='flex items-center justify-center gap-2'>
+                        <Waves size={16} className="text-muted-foreground" />
+                        <span className="text-2xl font-bold">{jitter}</span>
+                    </div>
+                    <span className="text-sm text-muted-foreground">ms</span>
+                </div>
             </div>
           </div>
         );
